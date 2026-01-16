@@ -1,0 +1,430 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>PDF Malware Detector | Information Security Project</title>
+    <link rel="stylesheet" href="style.css">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <link href="https://fonts.googleapis.com/css2?family=Roboto:wght@300;400;500;700&family=Source+Code+Pro:wght@400;600&display=swap" rel="stylesheet">
+</head>
+<body>
+    <!-- Loading Overlay -->
+    <div id="loadingOverlay" class="loading-overlay" style="display: none;">
+        <div class="loading-content">
+            <div class="spinner"></div>
+            <h3>Analyzing PDF File</h3>
+            <p>Extracting security features and running AI analysis...</p>
+            <div class="progress-bar">
+                <div class="progress-fill"></div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Error Notification -->
+    <div id="errorNotification" style="display: none;"></div>
+
+    <!-- Header -->
+    <header class="header">
+        <div class="container">
+            <div class="header-content">
+                <div class="logo">
+                    <i class="fas fa-shield-alt"></i>
+                    <h1>PDF Malware Detector</h1>
+                </div>
+                <div class="header-info">
+                    <span class="status-indicator" id="apiStatus">
+                        <i class="fas fa-circle"></i> Connecting...
+                    </span>
+                    <button class="btn btn-outline" onclick="showModelInfo()">
+                        <i class="fas fa-info-circle"></i> Model Info
+                    </button>
+                </div>
+            </div>
+        </div>
+    </header>
+
+    <!-- Main Content -->
+    <main class="container">
+        <!-- Upload Section -->
+        <section class="upload-section card">
+            <h2><i class="fas fa-cloud-upload-alt"></i> Upload PDF for Analysis</h2>
+            <p class="section-description">
+                Upload a PDF file to analyze for malicious content using our AI-powered security scanner.
+                The system examines file structure, content patterns, and behavioral indicators.
+            </p>
+            
+            <div class="upload-area" id="uploadArea">
+                <div class="upload-icon">
+                    <i class="fas fa-file-pdf"></i>
+                </div>
+                <h3>Drag & Drop PDF File</h3>
+                <p>or click to browse</p>
+                <p class="upload-note">Maximum file size: 50MB</p>
+                <input type="file" id="fileInput" accept=".pdf" class="file-input">
+            </div>
+            
+            <div class="selected-file" id="selectedFile" style="display: none;">
+                <div class="file-info">
+                    <i class="fas fa-file-alt"></i>
+                    <div class="file-details">
+                        <h4 id="fileName">No file selected</h4>
+                        <p id="fileSize">-</p>
+                    </div>
+                </div>
+                <button class="btn btn-primary" id="analyzeBtn" onclick="analyzePDF()" disabled>
+                    <i class="fas fa-search"></i> Analyze PDF
+                </button>
+            </div>
+            
+            <!-- Connection Status -->
+            <div class="connection-status" style="margin-top: 20px; padding: 10px; background: #f8f9fa; border-radius: 5px; display: none;" id="connectionStatus">
+                <h4><i class="fas fa-plug"></i> Backend Status</h4>
+                <div style="display: flex; align-items: center; gap: 10px;">
+                    <div class="status-dot" id="backendStatusDot"></div>
+                    <span id="backendStatusText">Checking connection...</span>
+                </div>
+            </div>
+        </section>
+
+        <!-- Results Section -->
+        <section class="results-section card" id="resultsSection" style="display: none;">
+            <div class="results-header">
+                <h2><i class="fas fa-chart-bar"></i> Analysis Results</h2>
+                <div class="analysis-id">
+                    <span>ID: <span id="analysisId">-</span></span>
+                    <span>Time: <span id="analysisTime">-</span></span>
+                </div>
+            </div>
+            
+            <!-- Detection Result -->
+            <div class="detection-result" id="detectionResult">
+                <div class="result-status">
+                    <div class="status-icon">
+                        <i class="fas fa-question-circle"></i>
+                    </div>
+                    <div class="status-details">
+                        <h3 id="resultTitle">Awaiting Analysis</h3>
+                        <p id="resultSubtitle">Upload a PDF file to begin security analysis</p>
+                    </div>
+                </div>
+                
+                <div class="confidence-meter">
+                    <div class="confidence-header">
+                        <span>Confidence Level</span>
+                        <span id="confidenceValue">0%</span>
+                    </div>
+                    <div class="confidence-bar">
+                        <div class="confidence-fill" id="confidenceFill" style="width: 0%;"></div>
+                    </div>
+                    <div class="risk-level" id="riskLevel">UNKNOWN</div>
+                </div>
+                
+                <!-- Risk Factors -->
+                <div class="risk-factors">
+                    <h4><i class="fas fa-exclamation-triangle"></i> Risk Assessment</h4>
+                    <div class="risk-list" id="riskList">
+                        <div class="risk-item">
+                            <i class="fas fa-info-circle"></i>
+                            <span>No analysis performed yet</span>
+                        </div>
+                    </div>
+                </div>
+            </div>
+            
+            <!-- Detailed Analysis -->
+            <div class="detailed-analysis">
+                <div class="tabs">
+                    <button class="tab-btn active" onclick="switchTab('technical')">Technical Details</button>
+                    <button class="tab-btn" onclick="switchTab('features')">Feature Analysis</button>
+                    <button class="tab-btn" onclick="switchTab('model')">Model Info</button>
+                </div>
+                
+                <div class="tab-content active" id="technicalTab">
+                    <div class="stats-grid">
+                        <div class="stat-card">
+                            <div class="stat-icon">
+                                <i class="fas fa-file-code"></i>
+                            </div>
+                            <div class="stat-value" id="jsStatus">Unknown</div>
+                            <div class="stat-label">JavaScript</div>
+                        </div>
+                        <div class="stat-card">
+                            <div class="stat-icon">
+                                <i class="fas fa-random"></i>
+                            </div>
+                            <div class="stat-value" id="entropyScore">0.00</div>
+                            <div class="stat-label">Entropy</div>
+                        </div>
+                        <div class="stat-card">
+                            <div class="stat-icon">
+                                <i class="fas fa-cubes"></i>
+                            </div>
+                            <div class="stat-value" id="objectCount">0</div>
+                            <div class="stat-label">Objects</div>
+                        </div>
+                        <div class="stat-card">
+                            <div class="stat-icon">
+                                <i class="fas fa-shield-check"></i>
+                            </div>
+                            <div class="stat-value" id="fileComplexity">Normal</div>
+                            <div class="stat-label">Complexity</div>
+                        </div>
+                    </div>
+                    
+                    <div class="recommendation-box">
+                        <h4><i class="fas fa-lightbulb"></i> Security Recommendation</h4>
+                        <p id="recommendationText">Upload a PDF file to get security recommendations.</p>
+                    </div>
+                </div>
+                
+                <div class="tab-content" id="featuresTab">
+                    <div class="feature-list" id="featureList">
+                        <p>Feature analysis will appear here after file upload.</p>
+                    </div>
+                </div>
+                
+                <div class="tab-content" id="modelTab">
+                    <div class="model-info">
+                        <h4><i class="fas fa-brain"></i> AI Model Information</h4>
+                        <ul>
+                            <li><strong>Algorithm:</strong> Random Forest Classifier</li>
+                            <li><strong>Training Data:</strong> CIC PDF-Malware 2022 Dataset</li>
+                            <li><strong>Samples:</strong> 18,126 PDF files</li>
+                            <li><strong>Features:</strong> 30+ security indicators</li>
+                            <li><strong>Purpose:</strong> Academic project for Information Security</li>
+                        </ul>
+                    </div>
+                </div>
+            </div>
+            
+            <!-- Action Buttons -->
+            <div class="action-buttons">
+                <button class="btn btn-secondary" onclick="downloadReport()">
+                    <i class="fas fa-download"></i> Download Report
+                </button>
+                <button class="btn btn-outline" onclick="resetAnalysis()">
+                    <i class="fas fa-redo"></i> Analyze Another File
+                </button>
+            </div>
+        </section>
+        
+        <!-- History Section (Optional) -->
+        <section class="history-section card" id="historySection" style="display: none;">
+            <h2><i class="fas fa-history"></i> Recent Analyses</h2>
+            <div class="history-list" id="historyList">
+                <!-- History items will be added here -->
+            </div>
+        </section>
+    </main>
+
+    <!-- Footer -->
+    <footer class="footer">
+        <div class="container">
+            <div class="footer-content">
+                <div class="footer-info">
+                    <h3><i class="fas fa-graduation-cap"></i> Information Security Final Project</h3>
+                    <p>PDF Malware Detection System using Machine Learning</p>
+                    <p class="footer-note">Academic project for cybersecurity education and research</p>
+                </div>
+                <div class="footer-links">
+                    <div class="api-status">
+                        <h4>API Status</h4>
+                        <div class="status-dot" id="statusDot"></div>
+                        <span id="apiStatusText">Checking...</span>
+                    </div>
+                    <button class="btn btn-small" onclick="testAPI()">
+                        <i class="fas fa-bolt"></i> Test Connection
+                    </button>
+                </div>
+            </div>
+            <div class="copyright">
+                <p>© 2024 PDF Malware Detector | Information Security Project | Model: CIC PDF-Malware 2022</p>
+            </div>
+        </div>
+    </footer>
+
+    <!-- Model Info Modal -->
+    <div class="modal" id="modelModal" style="display: none;">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h2><i class="fas fa-info-circle"></i> Model Information</h2>
+                <button class="modal-close" onclick="closeModal()">&times;</button>
+            </div>
+            <div class="modal-body">
+                <div class="model-details">
+                    <h3>Machine Learning Model Specifications</h3>
+                    <ul>
+                        <li><strong>Algorithm:</strong> Random Forest Classifier</li>
+                        <li><strong>Training Dataset:</strong> CIC PDF-Malware 2022</li>
+                        <li><strong>Training Samples:</strong> 18,126 PDF files (balanced)</li>
+                        <li><strong>Features Extracted:</strong> 30+ security indicators</li>
+                        <li><strong>Model Accuracy:</strong> High (cross-validated)</li>
+                        <li><strong>Detection Method:</strong> Static analysis without execution</li>
+                    </ul>
+                    
+                    <h3>Key Features Analyzed</h3>
+                    <div class="features-grid">
+                        <span class="feature-tag">JavaScript Content</span>
+                        <span class="feature-tag">File Entropy</span>
+                        <span class="feature-tag">PDF Structure</span>
+                        <span class="feature-tag">Object Count</span>
+                        <span class="feature-tag">Metadata Analysis</span>
+                        <span class="feature-tag">Stream Anomalies</span>
+                    </div>
+                    
+                    <h3>Project Information</h3>
+                    <p>This is an academic project for Information Security course, demonstrating practical application of Machine Learning in cybersecurity for detecting malicious PDF files.</p>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Debug Button -->
+    <button onclick="debugSystem()" style="
+        position: fixed;
+        bottom: 20px;
+        left: 20px;
+        background: #e74c3c;
+        color: white;
+        border: none;
+        padding: 12px 20px;
+        border-radius: 5px;
+        font-weight: bold;
+        cursor: pointer;
+        z-index: 9999;
+        box-shadow: 0 4px 8px rgba(0,0,0,0.2);
+    ">
+    🔧 DEBUG SYSTEM
+    </button>
+
+    <!-- JavaScript -->
+    <script src="script.js"></script>
+    <script>
+    // ===== GLOBAL FUNCTION AVAILABILITY CHECK =====
+    document.addEventListener('DOMContentLoaded', function() {
+        console.log('🔍 Checking function availability...');
+        
+        // List all required functions
+        const requiredFunctions = [
+            'analyzePDF', 'displayResults', 'testAPI', 'showError',
+            'showLoading', 'resetAnalysis', 'downloadReport', 'switchTab',
+            'showModelInfo', 'closeModal', 'debugSystem', 'setupDragAndDrop',
+            'handleFileSelect', 'handleFile', 'formatFileSize'
+        ];
+        
+        // Check each function
+        requiredFunctions.forEach(funcName => {
+            if (typeof window[funcName] === 'undefined') {
+                console.warn(`⚠️ ${funcName} is not defined!`);
+                
+                // Create dummy functions for missing ones
+                switch(funcName) {
+                    case 'displayResults':
+                        window.displayResults = function(result) {
+                            alert(`Analysis Result:\n\nPrediction: ${result.prediction}\nConfidence: ${Math.round(result.confidence * 100)}%\nRisk Level: ${result.risk_level}`);
+                        };
+                        break;
+                    case 'analyzePDF':
+                        window.analyzePDF = function() {
+                            alert('Please select a PDF file first.');
+                        };
+                        break;
+                    case 'testAPI':
+                        window.testAPI = function() {
+                            alert('Testing API connection...');
+                        };
+                        break;
+                    default:
+                        window[funcName] = function() {
+                            console.log(`${funcName} called but not implemented`);
+                        };
+                }
+            } else {
+                console.log(`✅ ${funcName} is available`);
+            }
+        });
+        
+        console.log('Function check complete!');
+    });
+    
+    // ===== FALLBACK FUNCTIONS =====
+    // These will be used if the main script fails to load
+    if (typeof window.showError === 'undefined') {
+        window.showError = function(message) {
+            console.error('Error:', message);
+            alert('Error: ' + message);
+        };
+    }
+    
+    if (typeof window.showLoading === 'undefined') {
+        window.showLoading = function(show) {
+            const overlay = document.getElementById('loadingOverlay');
+            if (overlay) {
+                overlay.style.display = show ? 'flex' : 'none';
+            }
+        };
+    }
+    
+    if (typeof window.resetAnalysis === 'undefined') {
+        window.resetAnalysis = function() {
+            // Reset file selection
+            const fileInput = document.getElementById('fileInput');
+            if (fileInput) fileInput.value = '';
+            
+            const fileName = document.getElementById('fileName');
+            if (fileName) fileName.textContent = 'No file selected';
+            
+            const fileSize = document.getElementById('fileSize');
+            if (fileSize) fileSize.textContent = '-';
+            
+            const analyzeBtn = document.getElementById('analyzeBtn');
+            if (analyzeBtn) analyzeBtn.disabled = true;
+            
+            const selectedFile = document.getElementById('selectedFile');
+            if (selectedFile) selectedFile.style.display = 'none';
+            
+            alert('Analysis reset. Please select a new file.');
+        };
+    }
+    
+    // ===== EMERGENCY BACKEND TEST =====
+    window.testBackend = async function() {
+        const ports = [5000, 5001, 8000];
+        
+        for (const port of ports) {
+            try {
+                console.log(`Testing port ${port}...`);
+                const response = await fetch(`http://localhost:${port}/health`, {
+                    signal: AbortSignal.timeout(2000)
+                });
+                
+                if (response.ok) {
+                    const data = await response.json();
+                    console.log(`✅ Backend found on port ${port}:`, data);
+                    return { port, data };
+                }
+            } catch (error) {
+                console.log(`Port ${port} failed: ${error.message}`);
+            }
+        }
+        
+        return null;
+    };
+    
+    // ===== AUTOMATIC CONNECTION TEST =====
+    setTimeout(() => {
+        if (typeof testAPI === 'function') {
+            testAPI();
+        } else {
+            console.warn('testAPI function not available');
+            // Update UI manually
+            const statusText = document.getElementById('apiStatusText');
+            const statusDot = document.getElementById('statusDot');
+            if (statusText) statusText.textContent = 'Error';
+            if (statusDot) statusDot.className = 'status-dot';
+        }
+    }, 1000);
+    </script>
+</body>
+</html>

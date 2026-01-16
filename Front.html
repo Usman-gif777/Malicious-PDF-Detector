@@ -1,0 +1,138 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <title>PDF Malware Detector</title>
+    <style>
+        body { font-family: Arial; padding: 30px; background: #f8f9fa; }
+        .container { max-width: 600px; margin: 0 auto; background: white; padding: 30px; border-radius: 10px; box-shadow: 0 0 15px rgba(0,0,0,0.1); }
+        h1 { color: #2c3e50; text-align: center; margin-bottom: 30px; }
+        .btn { background: #3498db; color: white; padding: 12px 24px; border: none; border-radius: 5px; cursor: pointer; font-size: 16px; }
+        .btn:hover { background: #2980b9; }
+        .result { margin-top: 25px; padding: 20px; border-radius: 8px; display: none; }
+        .safe { background: #d4edda; border: 2px solid #28a745; }
+        .malicious { background: #f8d7da; border: 2px solid #dc3545; }
+        .loading { display: none; color: #3498db; font-weight: bold; margin: 15px 0; }
+        .error { color: #dc3545; background: #f8d7da; padding: 10px; border-radius: 5px; margin: 15px 0; display: none; }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>🔒 PDF Malware Detector</h1>
+        
+        <p>Select a PDF file to analyze:</p>
+        <input type="file" id="pdfFile" accept=".pdf">
+        <br><br>
+        <button class="btn" onclick="uploadPDF()">🔍 Analyze PDF</button>
+        
+        <div class="loading" id="loading">⏳ Analyzing file...</div>
+        
+        <div class="error" id="error"></div>
+        
+        <div class="result" id="result">
+            <h2>📊 Analysis Result</h2>
+            <p><strong>File:</strong> <span id="fileName"></span></p>
+            <p><strong>Status:</strong> <span id="prediction" style="font-weight:bold; font-size:18px;"></span></p>
+            <p><strong>Confidence:</strong> <span id="confidence"></span></p>
+            <p><strong>Time:</strong> <span id="timestamp"></span></p>
+            <p><strong>Risk Factors:</strong> <span id="risks"></span></p>
+            <hr>
+            <h3>🔍 Extracted Features</h3>
+            <div id="features"></div>
+        </div>
+    </div>
+
+    <script>
+        function uploadPDF() {
+            const fileInput = document.getElementById('pdfFile');
+            const file = fileInput.files[0];
+            
+            // Reset UI
+            document.getElementById('error').style.display = 'none';
+            document.getElementById('result').style.display = 'none';
+            
+            if (!file) {
+                showError('Please select a PDF file first');
+                return;
+            }
+            
+            // Show loading
+            document.getElementById('loading').style.display = 'block';
+            
+            const formData = new FormData();
+            formData.append('file', file);
+            
+            // ✅ CORRECT: Using POST method
+            fetch('http://localhost:5000/predict', {
+                method: 'POST',  // ✅ MUST BE POST for file upload
+                body: formData
+            })
+            .then(response => {
+                if (!response.ok) {
+                    throw new Error(`Server error: ${response.status}`);
+                }
+                return response.json();
+            })
+            .then(data => {
+                document.getElementById('loading').style.display = 'none';
+                
+                if (data.error) {
+                    showError('Analysis error: ' + data.error);
+                    return;
+                }
+                
+                // Display results
+                const resultDiv = document.getElementById('result');
+                resultDiv.className = data.prediction === 'MALICIOUS' ? 'result malicious' : 'result safe';
+                
+                document.getElementById('fileName').textContent = data.filename;
+                document.getElementById('prediction').textContent = data.prediction;
+                document.getElementById('prediction').style.color = data.prediction === 'MALICIOUS' ? '#dc3545' : '#28a745';
+                document.getElementById('confidence').textContent = (data.confidence * 100).toFixed(1) + '%';
+                document.getElementById('timestamp').textContent = data.timestamp;
+                document.getElementById('risks').textContent = Array.isArray(data.risk_factors) ? 
+                    data.risk_factors.join(', ') : 'None detected';
+                
+                // Show features if available
+                if (data.key_indicators) {
+                    let featuresHtml = '<ul>';
+                    for (const [key, value] of Object.entries(data.key_indicators)) {
+                        featuresHtml += `<li><strong>${key}:</strong> ${value}</li>`;
+                    }
+                    featuresHtml += '</ul>';
+                    document.getElementById('features').innerHTML = featuresHtml;
+                }
+                
+                resultDiv.style.display = 'block';
+            })
+            .catch(error => {
+                document.getElementById('loading').style.display = 'none';
+                showError('Cannot connect to server. Make sure:<br>' +
+                         '1. API is running (python api.py)<br>' +
+                         '2. Server is at http://localhost:5000<br>' +
+                         'Error: ' + error.message);
+            });
+        }
+        
+        function showError(message) {
+            const errorDiv = document.getElementById('error');
+            errorDiv.innerHTML = '❌ ' + message;
+            errorDiv.style.display = 'block';
+        }
+        
+        // Test connection on page load
+        window.onload = function() {
+            fetch('http://localhost:5000/health')
+                .then(response => {
+                    if (response.ok) {
+                        console.log('✅ API is reachable');
+                    } else {
+                        showError('API is running but returned error: ' + response.status);
+                    }
+                })
+                .catch(() => {
+                    showError('API not reachable. Run: python api.py');
+                });
+        };
+    </script>
+</body>
+</html>
